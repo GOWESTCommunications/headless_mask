@@ -192,7 +192,7 @@ class MaskElementsUtility
                 $fieldName = TEXT
                 $fieldName {
                     field = $fieldKey
-                    parseFunc =< lib.parseFunc_links
+                    {$this->getParseFuncTypoScript($fieldKey)}
                 }
             ";
         }
@@ -233,9 +233,32 @@ class MaskElementsUtility
                 $fieldName = TEXT
                 $fieldName {
                     field = $fieldKey
-                    parseFunc =< lib.parseFunc_links
+                    {$this->getParseFuncTypoScript($fieldKey)}
                 }
             ",
         };
+    }
+
+    /**
+     * Plain input and text fields (no RTE) must not be parsed, so parseFunc is removed.
+     * All other fields (e.g. RTE) keep the link parseFunc.
+     */
+    private function getParseFuncTypoScript(string $fieldKey): string
+    {
+        $config = $GLOBALS['TCA']['tt_content']['columns'][$fieldKey]['config'] ?? null;
+        if ($config === null) {
+            foreach ($GLOBALS['TCA'] as $tableConfig) {
+                if (isset($tableConfig['columns'][$fieldKey]['config'])) {
+                    $config = $tableConfig['columns'][$fieldKey]['config'];
+                    break;
+                }
+            }
+        }
+        $type = $config['type'] ?? '';
+        $isRichtext = !empty($config['enableRichtext']);
+        if (in_array($type, ['input', 'text'], true) && !$isRichtext) {
+            return 'parseFunc >';
+        }
+        return 'parseFunc =< lib.parseFunc_links';
     }
 }
