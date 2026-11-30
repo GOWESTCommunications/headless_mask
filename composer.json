@@ -1,7 +1,7 @@
 {
   "name": "friendsoftypo3/headless_mask",
   "type": "typo3-cms-extension",
-  "version": "14.0.0",
+  "version": "14.0.1",
   "description": "Support headless for the mask elements",
   "keywords": [
     "TYPO3",
