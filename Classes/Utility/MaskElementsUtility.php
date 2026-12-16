@@ -17,7 +17,7 @@ class MaskElementsUtility
                     $fieldName = $this->getTyposcriptFieldKey($fieldKey);
                     $fieldType = $this->getFieldType($fieldKey);
                     if (!key_exists($fieldKey, $GLOBALS['TCA'])) {
-                        $fieldTsConfig .= $this->getFieldTypoScript($fieldType, $fieldKey, $fieldName);
+                        $fieldTsConfig .= $this->getFieldTypoScript($fieldType, $fieldKey, $fieldName, $field['config'] ?? []);
                     }
                     
                     if (key_exists($fieldKey, $GLOBALS['TCA'])) {
@@ -117,7 +117,7 @@ class MaskElementsUtility
         return $GLOBALS['TCA']['tt_content']['columns'][$fieldKey]['config']['type'];
     }
 
-    private function getFieldTypoScript(string $fieldType, string $fieldKey, string $fieldName)
+    private function getFieldTypoScript(string $fieldType, string $fieldKey, string $fieldName, array $overrideConfig = [])
     {
         $fieldName = preg_replace('/[^a-zA-Z0-9_ -]/s','',$fieldName);
         return match ($fieldType) {
@@ -149,11 +149,11 @@ class MaskElementsUtility
                     }
                 }
             ",
-            default => $this->getNestedFieldTyposcript($fieldKey, $fieldName),
+            default => $this->getNestedFieldTyposcript($fieldKey, $fieldName, $overrideConfig),
         };
     }
 
-    private function getNestedFieldTyposcript(string $fieldKey, string $fieldName) {
+    private function getNestedFieldTyposcript(string $fieldKey, string $fieldName, array $overrideConfig = []) {
         if(key_exists($fieldKey, $GLOBALS['TCA'])) {
             $childFieldsTsConfig = '';
             $tsStringForFields = '';
@@ -192,7 +192,7 @@ class MaskElementsUtility
                 $fieldName = TEXT
                 $fieldName {
                     field = $fieldKey
-                    {$this->getParseFuncTypoScript($fieldKey)}
+                    {$this->getParseFuncTypoScript($fieldKey, $overrideConfig)}
                 }
             ";
         }
@@ -243,7 +243,7 @@ class MaskElementsUtility
      * Plain input and text fields (no RTE) must not be parsed, so parseFunc is removed.
      * All other fields (e.g. RTE) keep the link parseFunc.
      */
-    private function getParseFuncTypoScript(string $fieldKey): string
+    private function getParseFuncTypoScript(string $fieldKey, array $overrideConfig = []): string
     {
         $config = $GLOBALS['TCA']['tt_content']['columns'][$fieldKey]['config'] ?? null;
         if ($config === null) {
@@ -254,6 +254,7 @@ class MaskElementsUtility
                 }
             }
         }
+        $config = array_replace($config ?? [], $overrideConfig);
         $type = $config['type'] ?? '';
         $isRichtext = !empty($config['enableRichtext']);
         if (in_array($type, ['input', 'text'], true) && !$isRichtext) {
